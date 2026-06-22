@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrenador de Determinants - CCSS II (PAU)</title>
+  
+  <!-- Tailwind CSS per a disseny modern adaptatiu de gamma alta -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- CSS de KaTeX per a renderització científica impecable de les matrius -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <!-- canvas-confetti per celebrar ratxes perfectes de càlcul -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Fonts de Google -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@500;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estilitzat de seguretat per a marcs de determinants si KaTeX té retard */
+    .det-brackets {
+      position: relative;
+      padding: 0.5rem 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.4);
+    }
+
+    .det-brackets::before, .det-brackets::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background-color: #1e293b; /* slate-800 */
+    }
+
+    .det-brackets::before { left: 4px; }
+    .det-brackets::after { right: 4px; }
+
+    /* Animacions d'entrada suaus */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.3s ease-out forwards;
+    }
+
+    .katex-display {
+      margin: 0.5em 0 !important;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <div class="max-w-4xl w-full mx-auto p-3 sm:p-6 flex-grow flex flex-col">
+    <!-- CAPÇALERA PREMIUM AMB MARCADORS -->
+    <header class="bg-gradient-to-r from-emerald-900 via-teal-950 to-emerald-850 rounded-2xl shadow-xl p-5 sm:p-6 text-white mb-6 border-b-4 border-emerald-500">
+      <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
+        <div class="flex items-center gap-4">
+          <div class="p-3 bg-white/10 rounded-xl border border-white/20 shadow-inner">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18" />
+              <path d="m19 9-5 5-4-4-3 3" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Càlcul de Determinants</h1>
+            <p class="text-xs sm:text-sm text-emerald-200 font-medium">Entrenament pràctic de determinants d'ordre 2 i d'ordre 3 (Sarrus)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 self-end md:self-center">
+          <div class="bg-white/10 border border-white/20 backdrop-blur-sm px-4 py-2 rounded-xl text-center min-w-[90px] transition-all hover:scale-105">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-emerald-300 block">Punts</span>
+            <span id="score-val" class="text-xl sm:text-2xl font-black text-white">0</span>
+          </div>
+          <div class="bg-white/10 border border-white/20 backdrop-blur-sm px-4 py-2 rounded-xl text-center min-w-[90px] transition-all hover:scale-105">
+            <span class="text-[10px] uppercase font-bold tracking-wider text-amber-300 block">Ratxa 🔥</span>
+            <span id="streak-val" class="text-xl sm:text-2xl font-black text-amber-400">0</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PESTANYES DE NAVEGACIÓ -->
+    <nav class="flex flex-wrap bg-slate-200/60 p-1.5 rounded-xl gap-1 mb-6 border border-slate-200 shadow-inner">
+      <button onclick="switchTab('det2')" id="tab-det2" class="flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition-all duration-200 hover:text-emerald-700 hover:bg-white/40 active">
+        1. Ordre 2 (2x2)
+      </button>
+      <button onclick="switchTab('det3')" id="tab-det3" class="flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition-all duration-200 hover:text-emerald-700 hover:bg-white/40">
+        2. Ordre 3 (3x3)
+      </button>
+      <button onclick="switchTab('explorer')" id="tab-explorer" class="flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition-all duration-200 hover:text-emerald-700 hover:bg-white/40 flex items-center justify-center gap-1">
+        ✨ Explorador Sarrus
+      </button>
+      <button onclick="switchTab('quiz')" id="tab-quiz" class="flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition-all duration-200 hover:text-emerald-700 hover:bg-white/40">
+        ⚡ Test de velocitat
+      </button>
+      <button onclick="switchTab('apunts')" id="tab-apunts" class="flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-emerald-900 to-teal-950 text-white hover:from-emerald-800 hover:to-teal-900 transition-all duration-200 flex items-center justify-center gap-1 shadow-sm">
+        📚 Apunts ràpids
+      </button>
+    </nav>
+
+    <!-- ÀREA PRINCIPAL DE CONTINGUT -->
+    <main class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 sm:p-8 flex-grow">
+
+      <!-- SECCIÓ 1: DETERMINANTS 2X2 -->
+      <section id="sec-det2" class="animate-fade-in block">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6 text-emerald-950 text-sm leading-relaxed flex items-start gap-3">
+          <span class="text-xl">💡</span>
+          <div>
+            El determinant d'una matriu d'<strong>ordre 2</strong> és el resultat de restar el producte de la diagonal secundària del producte de la diagonal principal.
+            <div class="mt-2 font-mono text-center font-bold text-emerald-900 bg-white border border-emerald-100 py-2.5 px-4 rounded-lg inline-block w-full">
+              \(\begin{vmatrix} a & b \\ c & d \end{vmatrix} = a \cdot d - b \cdot c\)
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl py-8 px-6 flex flex-col items-center justify-center gap-4 mb-6 min-h-[220px]">
+          <span class="text-xs uppercase font-extrabold tracking-widest text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">Determinant d'Ordre 2</span>
+          <div id="det2-matrix-target" class="w-full flex justify-center overflow-x-auto py-2"></div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <span class="font-bold text-slate-700 text-sm sm:text-base flex-shrink-0">Introdueix el determinant:</span>
+            <input type="number" id="det2-user-input" placeholder="Resultat" class="w-full sm:w-32 p-2 bg-white border border-slate-300 rounded-lg text-center font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="flex gap-2 w-full sm:w-auto">
+            <button onclick="checkDet2()" class="flex-1 sm:flex-none px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors text-sm shadow-md shadow-emerald-600/10">
+              Comprova
+            </button>
+            <button onclick="newDet2Problem()" class="flex-1 sm:flex-none px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg transition-colors text-sm border border-slate-300/60">
+              Nou exercici
+            </button>
+          </div>
+        </div>
+        
+        <div id="det2-feedback" class="mt-4 rounded-xl transition-all duration-300"></div>
+      </section>
+
+      <!-- SECCIÓ 2: DETERMINANTS 3X3 -->
+      <section id="sec-det3" class="hidden animate-fade-in">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 mb-6 text-emerald-950 text-sm leading-relaxed flex items-start gap-3">
+          <span class="text-xl">💡</span>
+          <div>
+            Els determinants d'<strong>ordre 3</strong> es resolen aplicant la <strong>Regla de Sarrus</strong>. Es sumen els productes de la diagonal principal i els seus triangles paral·lels, i es resten els productes de la diagonal secundària i els seus respectius paral·lels.
+            <br><span class="font-semibold text-emerald-800">Consell:</span> Si tens dubtes amb la mètica dels triangles, fes servir la pestanya de l'<strong>Explorador de Sarrus</strong> d'aquí dalt.
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl py-8 px-6 flex flex-col items-center justify-center gap-4 mb-6 min-h-[220px]">
+          <span class="text-xs uppercase font-extrabold tracking-widest text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full">Determinant d'Ordre 3 (Sarrus)</span>
+          <div id="det3-matrix-target" class="w-full flex justify-center overflow-x-auto py-2"></div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 w-full sm:w-auto">
+            <span class="font-bold text-slate-700 text-sm sm:text-base flex-shrink-0">Introdueix el determinant:</span>
+            <input type="number" id="det3-user-input" placeholder="Resultat" class="w-full sm:w-32 p-2 bg-white border border-slate-300 rounded-lg text-center font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="flex gap-2 w-full sm:w-auto">
+            <button onclick="checkDet3()" class="flex-1 sm:flex-none px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg transition-colors text-sm shadow-md shadow-emerald-600/10">
+              Comprova
+            </button>
+            <button onclick="newDet3Problem()" class="flex-1 sm:flex-none px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg transition-colors text-sm border border-slate-300/60">
+              Nou exercici
+            </button>
+          </div>
+        </div>
+        
+        <div id="det3-feedback" class="mt-4 rounded-xl transition-all duration-300"></div>
+      </section>
+
+      <!-- SECCIÓ 3: EXPLORADOR INTERACTIU DE SARRUS -->
+      <section id="sec-explorer" class="hidden animate-fade-in">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 text-blue-950 text-sm leading-relaxed flex items-start gap-3">
+          <span class="text-xl">ℹ️</span>
+          <div>
+            <strong>Explorador interactiu:</strong> Prem o passa el ratolí pels botons de sota per destacar visualment els tres camins que sumen (verd) i els tres camins que resten (vermell). És ideal per visualitzar i memoritzar la regla!
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          <!-- Visualitzador de la Matriu -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-center min-h-[250px]">
+            <span class="text-xs uppercase font-extrabold tracking-wider text-slate-400 mb-4 block">Matriu de referència</span>
+            <div id="explorer-matrix-container" class="flex justify-center items-center">
+              <!-- S'injecta com a taula interactiva d'HTML -->
+            </div>
+            <div id="explorer-calc-formula" class="mt-6 text-sm font-semibold text-slate-500 text-center h-6">
+              Col·loca't a sobre d'un grup per veure els nombres
+            </div>
+          </div>
+
+          <!-- Botons de Control -->
+          <div class="space-y-4">
+            <div>
+              <span class="text-xs uppercase font-bold text-emerald-600 tracking-widest block mb-2">➕ Termes Positius (S'afegeixen)</span>
+              <div class="grid grid-cols-1 gap-2">
+                <button onmouseover="highlightSarrus('diag_p')" onmouseout="clearHighlight()" class="p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl font-bold text-xs text-left transition-all flex items-center justify-between">
+                  <span>Diagonal Principal</span>
+                  <span class="font-mono text-[10px] bg-emerald-200 px-1.5 py-0.5 rounded text-emerald-800">a₁₁ · a₂₂ · a₃₃</span>
+                </button>
+                <button onmouseover="highlightSarrus('tri_p1')" onmouseout="clearHighlight()" class="p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl font-bold text-xs text-left transition-all flex items-center justify-between">
+                  <span>Triangle Superior</span>
+                  <span class="font-mono text-[10px] bg-emerald-200 px-1.5 py-0.5 rounded text-emerald-800">a₁₂ · a₂₃ · a₃₁</span>
+                </button>
+                <button onmouseover="highlightSarrus('tri_p2')" onmouseout="clearHighlight()" class="p-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-xl font-bold text-xs text-left transition-all flex items-center justify-between">
+                  <span>Triangle Inferior</span>
+                  <span class="font-mono text-[10px] bg-emerald-200 px-1.5 py-0.5 rounded text-emerald-800">a₁₃ · a₂₁ · a₃₂</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-xs uppercase font-bold text-rose-600 tracking-widest block mb-2">➖ Termes Negatius (Es resten)</span>
+              <div class="grid grid-cols-1 gap-2">
+                <button onmouseover="highlightSarrus('diag_s')" onmouseout="clearHighlight()" class="p-3 bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 rounded-xl font-bold text-xs text-left transition-all flex items-center justify-between">
+                  <span>Diagonal Secundària</span>
+                  <span class="font-mono text-[10px] bg-rose-200 px-1.5 py-0.5 rounded text-rose-800">a₁₃ · a₂₂ · a₃₁</span>
+                </button>
+                <button onmouseover="highlightSarrus('tri_n1')" onmouseout="clearHighlight()" class="p-3 bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 rounded-xl font-bold text-xs text-left transition-all flex items-center justify-between">
+                  <span>Triangle Superior Negatiu</span>
+                  <span class="font-mono text-[10px] bg-rose-200 px-1.5 py-0.5 rounded text-rose-800">a₁₁ · a₂₃ · a₃₂</span>
+                </button>
+                <button onmouseover="highlightSarrus('tri_n2')" onmouseout="clearHighlight()" class="p-3 bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 rounded-xl font-bold text-xs text-left transition-all flex items-center justify-between">
+                  <span>Triangle Inferior Negatiu</span>
+                  <span class="font-mono text-[10px] bg-rose-200 px-1.5 py-0.5 rounded text-rose-800">a₁₂ · a₂₁ · a₃₃</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓ 4: TEST DE VELOCITAT -->
+      <section id="sec-quiz" class="hidden animate-fade-in">
+        <div id="quiz-intro" class="text-center py-6 block">
+          <span class="text-5xl block mb-4">⏱️</span>
+          <h3 class="text-xl font-bold text-slate-800 mb-2">Posa't a prova de veritat</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mb-6">
+            El Test consta de **5 exercicis aleatoris** combinant determinants de 2x2 i de 3x3. No hi ha marge per errors si vols aconseguir el certificat de velocitat perfecte.
+          </p>
+          <button onclick="startQuiz()" class="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-indigo-600/20 transition-all transform active:scale-95">
+            Comença el Test Ara!
+          </button>
+        </div>
+
+        <!-- Àrea de Joc Actiu del Test -->
+        <div id="quiz-active" class="hidden">
+          <div class="flex justify-between items-center mb-4 border-b border-slate-150 pb-3">
+            <span class="text-xs uppercase font-extrabold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full" id="quiz-progress-label">Pregunta 1 de 5</span>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-ping"></span>
+              <span class="font-mono font-bold text-xs text-slate-500">Test en curs</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl py-8 px-6 flex flex-col items-center justify-center gap-4 mb-6 min-h-[200px]">
+            <div id="quiz-matrix-target" class="w-full flex justify-center overflow-x-auto py-2"></div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+              <span class="font-bold text-slate-700 text-sm sm:text-base flex-shrink-0">La teva resposta:</span>
+              <input type="number" id="quiz-user-input" placeholder="Resultat" class="w-full sm:w-32 p-2 bg-white border border-slate-300 rounded-lg text-center font-bold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <button onclick="submitQuizAnswer()" class="w-full sm:w-auto px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition-colors text-sm shadow-md">
+              Envia Resposta
+            </button>
+          </div>
+          
+          <div id="quiz-feedback" class="mt-4 rounded-xl transition-all duration-300"></div>
+        </div>
+
+        <!-- Resultats del Test -->
+        <div id="quiz-results" class="hidden text-center py-6">
+          <span class="text-6xl block mb-4" id="quiz-result-emoji">🏆</span>
+          <h3 class="text-2xl font-black text-slate-800 mb-1" id="quiz-result-title">Test Completat!</h3>
+          <p class="text-sm text-slate-500 max-w-sm mx-auto mb-6" id="quiz-result-desc">Has respost correctament 5 de 5.</p>
+          <div class="flex gap-3 justify-center">
+            <button onclick="startQuiz()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-sm transition-all shadow-md">
+              Torna-ho a provar
+            </button>
+            <button onclick="switchTab('det2')" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-sm transition-all border border-slate-300/60">
+              Torna a la pràctica
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECCIÓ 5: APUNTS I PROPIETATS -->
+      <section id="sec-apunts" class="hidden animate-fade-in">
+        <h3 class="text-xl font-bold text-emerald-900 border-b border-slate-200 pb-3 mb-6 flex items-center gap-2">
+          📖 Propietats clau dels determinants per a la Teoria de la PAU
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Targeta 1 -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h4 class="font-extrabold text-slate-800 border-l-4 border-emerald-600 pl-2 mb-3 text-sm">1. Determinant de la Transposada</h4>
+            <p class="text-xs sm:text-sm text-slate-600 mb-2">El determinant d'una matriu és idèntic al de la seva matriu transposada. Les files fan de columnes, però el càlcul no varia.</p>
+            <div class="bg-white border border-slate-100 p-3 rounded-lg font-mono text-sm text-emerald-800 text-center">
+              \( |A| = |A^T| \)
+            </div>
+          </div>
+
+          <!-- Targeta 2 -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h4 class="font-extrabold text-slate-800 border-l-4 border-emerald-600 pl-2 mb-3 text-sm">2. Determinant del Producte</h4>
+            <p class="text-xs sm:text-sm text-slate-600 mb-2">El determinant d'un producte de dues matrius quadrades és igual al producte de cadascun dels seus determinants individuals.</p>
+            <div class="bg-white border border-slate-100 p-3 rounded-lg font-mono text-sm text-emerald-800 text-center">
+              \( |A \cdot B| = |A| \cdot |B| \)
+            </div>
+          </div>
+
+          <!-- Targeta 3 -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h4 class="font-extrabold text-slate-800 border-l-4 border-emerald-600 pl-2 mb-3 text-sm">3. Multiplicació per un escalar</h4>
+            <p class="text-xs sm:text-sm text-slate-600 mb-2">Si multipliquem una matriu d'ordre \(n\) per un nombre real \(k\), el determinant queda multiplicat per aquest nombre elevat a l'ordre de la matriu.</p>
+            <div class="bg-white border border-slate-100 p-3 rounded-lg font-mono text-sm text-emerald-800 text-center">
+              \( |k \cdot A| = k^n \cdot |A| \)
+            </div>
+          </div>
+
+          <!-- Targeta 4 -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 shadow-sm">
+            <h4 class="font-extrabold text-slate-800 border-l-4 border-emerald-600 pl-2 mb-3 text-sm">4. Quan un determinant val zero?</h4>
+            <p class="text-xs sm:text-sm text-slate-600 mb-2">El determinant d'una matriu és nul o zero si:</p>
+            <ul class="list-disc pl-5 text-xs text-slate-500 space-y-1">
+              <li>Té una fila o columna completament plena de **zeros**.</li>
+              <li>Té dues files o dues columnes **iguals** o **proporcionals** (combinació lineal).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-8 p-4 bg-emerald-50 border border-emerald-150 rounded-xl flex items-start gap-3">
+          <span class="text-xl">🎓</span>
+          <div>
+            <h5 class="font-bold text-emerald-950 mb-1">Molt important per a les inverses:</h5>
+            <p class="text-xs text-emerald-900 leading-relaxed">
+              Recorda que el determinant és la clau de pas obligatòria de l'àlgebra matricial. Una matriu té inversa si i només si és quadrada i el seu determinant és diferent de zero: \(|A| \neq 0\). Si el determinant és igual a zero, la matriu es diu **singular** i no es pot invertir.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- PEU DE PÀGINA -->
+    <footer class="mt-6 text-center text-xs text-slate-400 py-4 border-t border-slate-200">
+      Dissenyat com a eina d'entrenament interactiu de Matemàtiques Aplicades a les Ciències Socials II (PAU).
+    </footer>
+  </div>
+
+  <!-- LÒGICA DE GENERACIÓ DE SÓ NATIU (WEB AUDIO API) -->
+  <script>
+    let audioCtx = null;
+    function playTone(freq, duration, type = 'sine') {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        console.log("AudioContext en espera d'activació per usuari.");
+      }
+    }
+
+    function soundSuccess() {
+      playTone(523.25, 0.12, 'sine'); // Do5
+      setTimeout(() => playTone(659.25, 0.18, 'sine'), 90); // Mi5
+    }
+
+    function soundError() {
+      playTone(220.00, 0.3, 'triangle'); // La3
+    }
+
+    function triggerConfetti() {
+      confetti({
+        particleCount: 110,
+        spread: 75,
+        origin: { y: 0.8 },
+        colors: ['#059669', '#10b981', '#34d399', '#f59e0b']
+      });
+    }
+  </script>
+
+  <!-- LLIBRERIA KATEX DE RENDERITZACIÓ MATEMÀTICA -->
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" defer onload="onKatexLoad()"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" defer onload="onKatexAutoRenderLoad()"></script>
+
+  <script>
+    let score = 0, streak = 0;
+    
+    let state = {
+      initialized: false,
+      det2: { matrix: [], correctAns: 0 },
+      det3: { matrix: [], correctAns: 0 },
+      explorer: { matrix: [[1, 2, -1], [3, 0, 2], [1, -1, 4]] },
+      quiz: {
+        active: false,
+        step: 0,
+        matrix: [],
+        type: 2, // 2 o 3 per determinar la dimensió
+        correctAns: 0,
+        correctCount: 0
+      }
+    };
+
+    let katexLoaded = false;
+    let autoRenderLoaded = false;
+
+    function onKatexLoad() {
+      katexLoaded = true;
+      checkAndInitialize();
+    }
+
+    function onKatexAutoRenderLoad() {
+      autoRenderLoaded = true;
+      checkAndInitialize();
+    }
+
+    function checkAndInitialize() {
+      if (katexLoaded && !state.initialized) {
+        state.initialized = true;
+        initApp();
+      }
+    }
+
+    window.onload = () => {
+      setTimeout(() => {
+        if (!state.initialized) {
+          state.initialized = true;
+          initApp();
+        }
+      }, 700);
+    };
+
+    function initApp() {
+      newDet2Problem();
+      newDet3Problem();
+      initExplorer();
+      renderMath();
+    }
+
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    // Generació d'una matriu amb valors controlats
+    function createMatrix(size) {
+      return Array.from({length: size}, () => Array.from({length: size}, () => rand(-3, 5)));
+    }
+
+    function calcDeterminant2x2(m) {
+      return m[0][0]*m[1][1] - m[0][1]*m[1][0];
+    }
+
+    function calcDeterminant3x3(m) {
+      let pos = m[0][0]*m[1][1]*m[2][2] + m[0][1]*m[1][2]*m[2][0] + m[0][2]*m[1][0]*m[2][1];
+      let neg = m[0][2]*m[1][1]*m[2][0] + m[0][0]*m[1][2]*m[2][1] + m[0][1]*m[1][0]*m[2][2];
+      return pos - neg;
+    }
+
+    function renderMatrixLaTeX(elementId, matrix, isDeterminant = true) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      try {
+        if (typeof katex !== 'undefined') {
+          let latex = isDeterminant ? '\\begin{vmatrix}' : '\\begin{pmatrix}';
+          latex += matrix.map(row => row.join(' & ')).join(' \\\\ ');
+          latex += isDeterminant ? '\\end{vmatrix}' : '\\end{pmatrix}';
+          katex.render(latex, el, { throwOnError: false, displayMode: true });
+          return;
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+      
+      // Fallback estilitzat de determinants HTML pur
+      let html = `<div class="det-brackets inline-block"><table class="border-collapse text-center font-mono text-base sm:text-lg font-bold">`;
+      matrix.forEach(row => {
+        html += `<tr>`;
+        row.forEach(val => {
+          let color = val < 0 ? 'text-rose-600' : 'text-slate-800';
+          html += `<td class="w-10 h-10 p-1 text-center align-middle ${color}">${val}</td>`;
+        });
+        html += `</tr>`;
+      });
+      html += `</table></div>`;
+      el.innerHTML = html;
+    }
+
+    // CONTROL DE PESTANYES
+    function switchTab(tabId) {
+      const tabs = ['det2', 'det3', 'explorer', 'quiz', 'apunts'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const sec = document.getElementById(`sec-${t}`);
+        
+        if (t === 'apunts') {
+          if (t === tabId) {
+            btn.className = "flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-emerald-900 to-teal-950 text-amber-300 ring-2 ring-emerald-400 shadow-md transition-all duration-200 flex items-center justify-center gap-1 scale-105 z-10";
+            sec.classList.remove('hidden');
+            sec.classList.add('block');
+          } else {
+            btn.className = "flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg bg-gradient-to-r from-emerald-900 to-teal-950 text-white hover:from-emerald-800 hover:to-teal-900 transition-all duration-200 flex items-center justify-center gap-1 shadow-sm";
+            sec.classList.add('hidden');
+            sec.classList.remove('block');
+          }
+        } else {
+          if (t === tabId) {
+            btn.className = "flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition-all duration-200";
+            sec.classList.remove('hidden');
+            sec.classList.add('block');
+          } else {
+            btn.className = "flex-1 min-w-[120px] py-2.5 px-2 text-xs sm:text-sm font-bold rounded-lg text-slate-600 transition-all duration-200 hover:text-emerald-700 hover:bg-white/40";
+            sec.classList.add('hidden');
+            sec.classList.remove('block');
+          }
+        }
+      });
+
+      // Reset de feedbacks actius de les pestanyes quan es canvien
+      ['det2', 'det3', 'quiz'].forEach(f => {
+        const el = document.getElementById(`${f}-feedback`);
+        if (el) el.className = 'mt-4 rounded-xl transition-all duration-300 hidden';
+      });
+
+      renderMath();
+    }
+
+    function updateScore(correct) {
+      if (correct) {
+        score += 10;
+        streak++;
+        soundSuccess();
+        if (streak > 0 && streak % 5 === 0) {
+          triggerConfetti();
+        }
+      } else {
+        streak = 0;
+        soundError();
+      }
+      document.getElementById('score-val').innerText = score;
+      document.getElementById('streak-val').innerText = streak;
+    }
+
+    function showFeedback(id, type, title, msg) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      if (type === 'success') {
+        el.className = "mt-4 p-4 border border-emerald-200 bg-emerald-50 text-emerald-800 rounded-xl block animate-fade-in";
+        el.innerHTML = `<div class="flex items-start gap-2.5">
+          <span class="text-lg">✅</span>
+          <div>
+            <p class="font-extrabold text-emerald-900">${title}</p>
+            <p class="text-sm mt-0.5">${msg}</p>
+          </div>
+        </div>`;
+      } else {
+        el.className = "mt-4 p-4 border border-rose-200 bg-rose-50 text-rose-800 rounded-xl block animate-fade-in";
+        el.innerHTML = `<div class="flex items-start gap-2.5">
+          <span class="text-lg">⚠️</span>
+          <div>
+            <p class="font-extrabold text-rose-900">${title}</p>
+            <p class="text-sm mt-0.5">${msg}</p>
+          </div>
+        </div>`;
+      }
+      renderMath();
+    }
+
+
+    // --- SECCIÓ 1: ORDRE 2 (2X2) ---
+    function newDet2Problem() {
+      document.getElementById('det2-feedback').classList.add('hidden');
+      document.getElementById('det2-user-input').value = '';
+      
+      state.det2.matrix = createMatrix(2);
+      state.det2.correctAns = calcDeterminant2x2(state.det2.matrix);
+      
+      renderMatrixLaTeX('det2-matrix-target', state.det2.matrix, true);
+    }
+
+    function checkDet2() {
+      const val = parseInt(document.getElementById('det2-user-input').value);
+      if(isNaN(val)) {
+        showFeedback('det2-feedback', 'error', 'Camp buit', 'Siusplau, realitza el càlcul i introdueix la teva resposta.');
+        return;
+      }
+
+      let correct = (val === state.det2.correctAns);
+      updateScore(correct);
+
+      if (correct) {
+        showFeedback('det2-feedback', 'success', 'Correcte!', `Molt bona feina. El càlcul del determinant és perfecte.`);
+      } else {
+        const m = state.det2.matrix;
+        showFeedback('det2-feedback', 'error', 'Càlcul Incorrecte', `Recorda la fórmula: \\(a \\cdot d - b \\cdot c\\). <br>Operació realitzada: \\((${m[0][0]} \\cdot ${m[1][1]}) - (${m[0][1]} \\cdot ${m[1][0]}) = ${m[0][0]*m[1][1]} - (${m[0][1]*m[1][0]}) = ${state.det2.correctAns}\\).`);
+      }
+    }
+
+
+    // --- SECCIÓ 2: ORDRE 3 (3X3) ---
+    function newDet3Problem() {
+      document.getElementById('det3-feedback').classList.add('hidden');
+      document.getElementById('det3-user-input').value = '';
+      
+      state.det3.matrix = createMatrix(3);
+      state.det3.correctAns = calcDeterminant3x3(state.det3.matrix);
+      
+      renderMatrixLaTeX('det3-matrix-target', state.det3.matrix, true);
+    }
+
+    function checkDet3() {
+      const val = parseInt(document.getElementById('det3-user-input').value);
+      if (isNaN(val)) {
+        showFeedback('det3-feedback', 'error', 'Camp buit', 'Siusplau, introdueix una resposta numèrica.');
+        return;
+      }
+
+      let correct = (val === state.det3.correctAns);
+      updateScore(correct);
+
+      if (correct) {
+        showFeedback('det3-feedback', 'success', 'Correcte! Sarrus superat!', `Molt bon domini dels càlculs d'ordre 3. El determinant és **${state.det3.correctAns}**.`);
+      } else {
+        const m = state.det3.matrix;
+        let posStr = `\\((${m[0][0]} \\cdot ${m[1][1]} \\cdot ${m[2][2]}) + (${m[0][1]} \\cdot ${m[1][2]} \\cdot ${m[2][0]}) + (${m[0][2]} \\cdot ${m[1][0]} \\cdot ${m[2][1]})\\)`;
+        let negStr = `\\((${m[0][2]} \\cdot ${m[1][1]} \\cdot ${m[2][0]}) + (${m[0][0]} \\cdot ${m[1][2]} \\cdot ${m[2][1]}) + (${m[0][1]} \\cdot ${m[1][0]} \\cdot ${m[2][2]})\\)`;
+        
+        showFeedback('det3-feedback', 'error', 'Error de càlcul', `La resposta correcta era **${state.det3.correctAns}**. <br>Desglossament de Sarrus: <br>🔥 Termes Positius: ${posStr} = **${m[0][0]*m[1][1]*m[2][2] + m[0][1]*m[1][2]*m[2][0] + m[0][2]*m[1][0]*m[2][1]}** <br>❄️ Termes Negatius (Resta): ${negStr} = **${m[0][2]*m[1][1]*m[2][0] + m[0][0]*m[1][2]*m[2][1] + m[0][1]*m[1][0]*m[2][2]}**.`);
+      }
+    }
+
+
+    // --- SECCIÓ 3: EXPLORADOR DE SARRUS ---
+    function initExplorer() {
+      const m = state.explorer.matrix;
+      const el = document.getElementById('explorer-matrix-container');
+      if (!el) return;
+
+      let html = `<div class="det-brackets inline-block"><table class="border-collapse text-center font-mono text-lg sm:text-2xl font-bold">`;
+      for(let r=0; r<3; r++) {
+        html += `<tr>`;
+        for(let c=0; c<3; c++) {
+          html += `<td id="exp-cell-${r}-${c}" class="w-14 h-14 p-1 text-center align-middle transition-all duration-200 border border-slate-100 rounded-lg">${m[r][c]}</td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</table></div>`;
+      el.innerHTML = html;
+    }
+
+    const GROUPS = {
+      'diag_p': { cells: [[0,0], [1,1], [2,2]], color: 'bg-emerald-200 text-emerald-950 scale-105 shadow z-10' },
+      'tri_p1': { cells: [[0,1], [1,2], [2,0]], color: 'bg-emerald-200 text-emerald-950 scale-105 shadow z-10' },
+      'tri_p2': { cells: [[0,2], [1,0], [2,1]], color: 'bg-emerald-200 text-emerald-950 scale-105 shadow z-10' },
+      'diag_s': { cells: [[0,2], [1,1], [2,0]], color: 'bg-rose-200 text-rose-950 scale-105 shadow z-10' },
+      'tri_n1': { cells: [[0,0], [1,2], [2,1]], color: 'bg-rose-200 text-rose-950 scale-105 shadow z-10' },
+      'tri_n2': { cells: [[0,1], [1,0], [2,2]], color: 'bg-rose-200 text-rose-950 scale-105 shadow z-10' }
+    };
+
+    function highlightSarrus(groupKey) {
+      clearHighlight();
+      const group = GROUPS[groupKey];
+      if (!group) return;
+
+      const m = state.explorer.matrix;
+      let values = [];
+
+      group.cells.forEach(cell => {
+        const [r, c] = cell;
+        const cellEl = document.getElementById(`exp-cell-${r}-${c}`);
+        if(cellEl) {
+          cellEl.className = `w-14 h-14 p-1 text-center align-middle transition-all duration-200 border border-slate-100 rounded-lg ${group.color}`;
+          values.push(m[r][c]);
+        }
+      });
+
+      // Actualitzar visualitzador de fórmula
+      const sign = groupKey.startsWith('diag_p') || groupKey.startsWith('tri_p') ? '+' : '-';
+      document.getElementById('explorer-calc-formula').innerHTML = `<span class="font-bold text-slate-800">Fórmula camí:</span> <span class="bg-slate-100 px-2 py-1 rounded font-mono text-xs">${sign} (${values.join(' · ')}) = ${sign === '+' ? '' : '-'}${values[0]*values[1]*values[2]}</span>`;
+    }
+
+    function clearHighlight() {
+      for(let r=0; r<3; r++) {
+        for(let c=0; c<3; c++) {
+          const cellEl = document.getElementById(`exp-cell-${r}-${c}`);
+          if(cellEl) {
+            cellEl.className = 'w-14 h-14 p-1 text-center align-middle transition-all duration-200 border border-slate-100 rounded-lg text-slate-800';
+          }
+        }
+      }
+      document.getElementById('explorer-calc-formula').innerText = "Col·loca't a sobre d'un grup per veure els nombres";
+    }
+
+
+    // --- SECCIÓ 4: TEST DE VELOCITAT ---
+    function startQuiz() {
+      state.quiz.active = true;
+      state.quiz.step = 1;
+      state.quiz.correctCount = 0;
+
+      document.getElementById('quiz-intro').className = 'hidden';
+      document.getElementById('quiz-results').className = 'hidden';
+      document.getElementById('quiz-active').className = 'block';
+      document.getElementById('quiz-feedback').className = 'hidden';
+
+      loadQuizProblem();
+    }
+
+    function loadQuizProblem() {
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-user-input').value = '';
+      document.getElementById('quiz-progress-label').innerText = `Pregunta ${state.quiz.step} de 5`;
+
+      // Triar ordre de la matriu de forma aleatòria (2x2 o 3x3)
+      state.quiz.type = Math.random() > 0.4 ? 3 : 2;
+      state.quiz.matrix = createMatrix(state.quiz.type);
+      
+      if(state.quiz.type === 2) {
+        state.quiz.correctAns = calcDeterminant2x2(state.quiz.matrix);
+      } else {
+        state.quiz.correctAns = calcDeterminant3x3(state.quiz.matrix);
+      }
+
+      renderMatrixLaTeX('quiz-matrix-target', state.quiz.matrix, true);
+      renderMath();
+    }
+
+    function submitQuizAnswer() {
+      const val = parseInt(document.getElementById('quiz-user-input').value);
+      if (isNaN(val)) {
+        showFeedback('quiz-feedback', 'error', 'Camp buit', 'Escriu una resposta numèrica abans d\'enviar.');
+        return;
+      }
+
+      const isCorrect = (val === state.quiz.correctAns);
+      if (isCorrect) {
+        state.quiz.correctCount++;
+        soundSuccess();
+      } else {
+        soundError();
+      }
+
+      if (state.quiz.step < 5) {
+        showFeedback('quiz-feedback', isCorrect ? 'success' : 'error', isCorrect ? 'Resposta Correcta!' : 'Resposta Incorrecta', `Següent pregunta en uns instants...`);
+        setTimeout(() => {
+          state.quiz.step++;
+          loadQuizProblem();
+        }, 1500);
+      } else {
+        // Finalitzar Test
+        setTimeout(() => {
+          endQuiz();
+        }, 1000);
+      }
+    }
+
+    function endQuiz() {
+      state.quiz.active = false;
+      document.getElementById('quiz-active').className = 'hidden';
+      document.getElementById('quiz-results').className = 'block';
+
+      const emoji = document.getElementById('quiz-result-emoji');
+      const title = document.getElementById('quiz-result-title');
+      const desc = document.getElementById('quiz-result-desc');
+
+      if (state.quiz.correctCount === 5) {
+        triggerConfetti();
+        emoji.innerText = '🏆';
+        title.innerText = 'Examen Excel·lent!';
+        desc.innerText = `Increïble! Has respost correctament les 5 preguntes de velocitat d'ordre 2 i 3. Ja estàs llist per la PAU.`;
+      } else if (state.quiz.correctCount >= 3) {
+        emoji.innerText = '👍';
+        title.innerText = 'Aprovat amb bona nota!';
+        desc.innerText = `Has encertat ${state.quiz.correctCount} de 5 preguntes. Un darrer repàs als apunts i faràs un resultat rodó!`;
+      } else {
+        emoji.innerText = '📚';
+        title.innerText = 'Cal seguir practicant';
+        desc.innerText = `Has encertat ${state.quiz.correctCount} de 5. Revisa la regla de Sarrus a l'explorador o als exercicis pas a pas de pràctica.`;
+      }
+    }
+
+    function renderMath() {
+      if (typeof renderMathInElement !== 'undefined') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false},
+            {left: '\\(', right: '\\)', display: false},
+            {left: '\\[', right: '\\]', display: true}
+          ],
+          throwOnError: false
+        });
+      }
+    }
+  </script>
+</body>
+</html>
